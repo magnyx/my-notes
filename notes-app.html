@@ -498,6 +498,79 @@
       background: var(--surface-2);
     }
 
+    .draw-card {
+      width: min(980px, 100%);
+    }
+
+    .etch-frame {
+      background: linear-gradient(180deg, #c93a3a, #a92d2d);
+      border-radius: 20px;
+      padding: 16px 16px 14px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 10px 24px rgba(0,0,0,0.12);
+    }
+
+    .etch-top {
+      text-align: center;
+      padding: 4px 0 12px;
+    }
+
+    .etch-brand {
+      font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", "Apple Chancery", cursive;
+      color: #f7e7a1;
+      font-size: 2rem;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    .etch-screen-wrap {
+      background: #d9d9d2;
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.25);
+    }
+
+    .draw-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 2;
+      background: #cfcfca;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .etch-controls {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .etch-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f7f7f7, #d8d8d8 60%, #bfbfbf);
+      border: 2px solid rgba(0,0,0,0.12);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      flex: 0 0 auto;
+    }
+
+    .draw-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .voice-listening {
+      background: #d94a5a !important;
+      color: #fff !important;
+      border-color: #d94a5a !important;
+    }
+
     .status-dirty {
       color: var(--danger) !important;
       font-weight: 600;
@@ -1264,6 +1337,8 @@
               <button id="closeEditorBtn" class="btn btn-secondary btn-small" type="button">Back</button>
               <button id="saveNoteBtn" class="btn btn-primary btn-small" type="button">Save</button>
               <button id="addImageBtn" class="btn btn-secondary btn-small" type="button">Add picture</button>
+              <button id="drawBtn" class="btn btn-secondary btn-small" type="button">Draw</button>
+              <button id="voiceBtn" class="btn btn-secondary btn-small" type="button">Voice to text</button>
               <button id="deleteBtn" class="btn btn-danger btn-small" type="button">Delete</button>
             </div>
           </div>
@@ -1313,6 +1388,36 @@
           <button id="downloadBackupBtn" class="btn btn-secondary btn-small" type="button">Download current backup file</button>
         </div>
         <div id="backupsList" class="backups-list" aria-label="Backup list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="drawModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="draw-title">
+    <div class="modal-card draw-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="draw-title" class="modal-title">Draw</h2>
+          <p class="modal-sub">Sketch with your finger or mouse, then save it to the note.</p>
+        </div>
+        <button id="closeDrawBtn" class="btn btn-secondary btn-small" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="etch-frame">
+          <div class="etch-top">
+            <span class="etch-brand">Etch A Sketch</span>
+          </div>
+          <div class="etch-screen-wrap">
+            <canvas id="drawCanvas" class="draw-canvas" width="900" height="600"></canvas>
+          </div>
+          <div class="etch-controls">
+            <div class="etch-knob" aria-hidden="true"></div>
+            <div class="draw-actions">
+              <button id="clearDrawBtn" class="btn btn-secondary btn-small" type="button">Clear</button>
+              <button id="saveDrawBtn" class="btn btn-primary btn-small" type="button">Save drawing</button>
+            </div>
+            <div class="etch-knob" aria-hidden="true"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1378,6 +1483,13 @@
       var imageViewer = document.getElementById('imageViewer');
       var imageViewerImg = document.getElementById('imageViewerImg');
       var imageViewerClose = document.getElementById('imageViewerClose');
+      var drawBtn = document.getElementById('drawBtn');
+      var drawModal = document.getElementById('drawModal');
+      var closeDrawBtn = document.getElementById('closeDrawBtn');
+      var drawCanvas = document.getElementById('drawCanvas');
+      var clearDrawBtn = document.getElementById('clearDrawBtn');
+      var saveDrawBtn = document.getElementById('saveDrawBtn');
+      var voiceBtn = document.getElementById('voiceBtn');
       var editorEmptyEl = document.getElementById('editorEmpty');
       var editorPaneEl = document.getElementById('editorPane');
       var editorStatusEl = document.getElementById('editorStatus');
@@ -1839,6 +1951,7 @@
       }
 
       function closeEditorPanelQuiet() {
+        stopVoiceInput();
         editorPanel.classList.add('hidden');
         workspaceEl.classList.add('editor-hidden');
         activeId = null;
@@ -1847,6 +1960,7 @@
       }
 
       function closeEditorPanel() {
+        stopVoiceInput();
         confirmSaveIfDirty();
         editorPanel.classList.add('hidden');
         workspaceEl.classList.add('editor-hidden');
@@ -1856,6 +1970,7 @@
       }
 
       function selectNote(id, options) {
+        stopVoiceInput();
         activeId = id;
         setDirty(false);
         renderList();
@@ -2432,6 +2547,233 @@
         }
       }
 
+      // --- Drawing (Etch-a-sketch) ---
+      var drawing = false;
+      var lastDrawX = 0;
+      var lastDrawY = 0;
+      var drawCtx = null;
+      var hasDrawing = false;
+
+      function getDrawCtx() {
+        if (!drawCtx) drawCtx = drawCanvas.getContext('2d');
+        return drawCtx;
+      }
+
+      function clearCanvas() {
+        var ctx = getDrawCtx();
+        ctx.save();
+        ctx.fillStyle = '#cfcfca';
+        ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+        // subtle etch texture lines
+        ctx.strokeStyle = 'rgba(0,0,0,0.03)';
+        ctx.lineWidth = 1;
+        for (var y = 10; y < drawCanvas.height; y += 10) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(drawCanvas.width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        hasDrawing = false;
+      }
+
+      function openDrawModal() {
+        var note = getActiveNote();
+        if (!note) {
+          createNote();
+          note = getActiveNote();
+        }
+        if (!note) return;
+        drawModal.classList.remove('hidden');
+        clearCanvas();
+      }
+
+      function closeDrawModal() {
+        drawing = false;
+        drawModal.classList.add('hidden');
+      }
+
+      function canvasPoint(e) {
+        var rect = drawCanvas.getBoundingClientRect();
+        var scaleX = drawCanvas.width / rect.width;
+        var scaleY = drawCanvas.height / rect.height;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      }
+
+      function startDrawing(e) {
+        drawing = true;
+        var p = canvasPoint(e);
+        lastDrawX = p.x;
+        lastDrawY = p.y;
+        if (drawCanvas.setPointerCapture) {
+          try { drawCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        e.preventDefault();
+      }
+
+      function drawMove(e) {
+        if (!drawing) return;
+        var ctx = getDrawCtx();
+        var p = canvasPoint(e);
+        ctx.save();
+        ctx.strokeStyle = '#5a5a58';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lastDrawX, lastDrawY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.restore();
+        lastDrawX = p.x;
+        lastDrawY = p.y;
+        hasDrawing = true;
+        e.preventDefault();
+      }
+
+      function stopDrawing(e) {
+        drawing = false;
+        if (e && drawCanvas.releasePointerCapture) {
+          try { drawCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+
+      function saveDrawingToNote() {
+        if (!hasDrawing) {
+          showNotice('Draw something first.');
+          return;
+        }
+        var note = getActiveNote();
+        if (!note) {
+          showNotice('No active note.');
+          return;
+        }
+        var dataUrl = drawCanvas.toDataURL('image/png');
+        if (!Array.isArray(note.images)) note.images = [];
+        note.images.push({
+          id: uid(),
+          dataUrl: dataUrl,
+          name: 'Drawing'
+        });
+        renderGallery();
+        markDirty();
+        closeDrawModal();
+        showNotice('Drawing added (press Save to keep)');
+      }
+
+      // --- Voice to text ---
+      var recognition = null;
+      var listening = false;
+
+      function getSpeechRecognition() {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return null;
+        if (recognition) return recognition;
+        recognition = new SR();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = (navigator.language || 'en-US');
+
+        recognition.onresult = function (event) {
+          var finalText = '';
+          for (var i = event.resultIndex; i < event.results.length; i++) {
+            var res = event.results[i];
+            if (res.isFinal) {
+              finalText += res[0].transcript;
+            }
+          }
+          if (finalText) {
+            var note = getActiveNote();
+            if (!note) return;
+            var current = bodyInputEl.value;
+            var spacer = current && !/\s$/.test(current) ? ' ' : '';
+            bodyInputEl.value = current + spacer + finalText.trim();
+            markDirty();
+            // keep cursor at end
+            bodyInputEl.focus();
+            bodyInputEl.setSelectionRange(bodyInputEl.value.length, bodyInputEl.value.length);
+          }
+        };
+
+        recognition.onerror = function (event) {
+          console.error('Speech recognition error:', event.error);
+          var msg = 'Voice input error.';
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            msg = 'Microphone permission was denied.';
+          } else if (event.error === 'no-speech') {
+            msg = 'No speech detected.';
+          } else if (event.error === 'network') {
+            msg = 'Voice input needs internet on this device.';
+          }
+          stopVoiceInput();
+          showNotice(msg);
+        };
+
+        recognition.onend = function () {
+          if (listening) {
+            // Some browsers stop automatically; restart if still in listening mode.
+            try { recognition.start(); } catch (e) { stopVoiceInput(); }
+          } else {
+            stopVoiceInput();
+          }
+        };
+
+        return recognition;
+      }
+
+      function updateVoiceButton() {
+        voiceBtn.textContent = listening ? 'Stop voice' : 'Voice to text';
+        voiceBtn.classList.toggle('voice-listening', listening);
+      }
+
+      function startVoiceInput() {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showNotice('Voice-to-text is not supported on this browser.');
+          return;
+        }
+        var note = getActiveNote();
+        if (!note) {
+          createNote();
+          note = getActiveNote();
+        }
+        if (!note) return;
+
+        var rec = getSpeechRecognition();
+        if (!rec) return;
+        try {
+          listening = true;
+          updateVoiceButton();
+          rec.start();
+          showNotice('Listening... speak now');
+        } catch (err) {
+          console.error('Could not start voice input:', err);
+          listening = false;
+          updateVoiceButton();
+          showNotice('Could not start voice input.');
+        }
+      }
+
+      function stopVoiceInput() {
+        listening = false;
+        updateVoiceButton();
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+      }
+
+      function toggleVoiceInput() {
+        if (listening) {
+          stopVoiceInput();
+          showNotice('Voice input stopped');
+        } else {
+          startVoiceInput();
+        }
+      }
+
       // Wire up events
       themeBtn.addEventListener('click', cycleTheme);
       newNoteBtn.addEventListener('click', createNote);
@@ -2466,6 +2808,19 @@
       backupsModal.addEventListener('click', function (e) {
         if (e.target === backupsModal) closeBackups();
       });
+      drawBtn.addEventListener('click', openDrawModal);
+      closeDrawBtn.addEventListener('click', closeDrawModal);
+      clearDrawBtn.addEventListener('click', clearCanvas);
+      saveDrawBtn.addEventListener('click', saveDrawingToNote);
+      drawModal.addEventListener('click', function (e) {
+        if (e.target === drawModal) closeDrawModal();
+      });
+      drawCanvas.addEventListener('pointerdown', startDrawing);
+      drawCanvas.addEventListener('pointermove', drawMove);
+      drawCanvas.addEventListener('pointerup', stopDrawing);
+      drawCanvas.addEventListener('pointerleave', stopDrawing);
+      drawCanvas.addEventListener('pointercancel', stopDrawing);
+      voiceBtn.addEventListener('click', toggleVoiceInput);
       imageViewerClose.addEventListener('click', closeImageViewer);
       imageViewer.addEventListener('click', function (e) {
         if (e.target === imageViewerImg || e.target === imageViewerClose) return;
@@ -2492,6 +2847,8 @@
         }
         if (key === 'Escape') {
           if (!imageViewer.classList.contains('hidden')) closeImageViewer();
+          if (!drawModal.classList.contains('hidden')) closeDrawModal();
+          if (!backupsModal.classList.contains('hidden')) closeBackups();
         }
       });
 

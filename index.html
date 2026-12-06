@@ -371,6 +371,8 @@
       gap: 10px;
       align-items: center;
       flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .btn {
@@ -1447,6 +1449,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <button id="newNoteBtn" class="btn btn-primary" type="button" aria-label="Create a new note">+ New note</button>
         <button id="themeBtn" class="btn btn-secondary" type="button" aria-label="Change theme" title="Change theme">
           <span id="themeBtnLabel">Theme: Paper</span>
         </button>
@@ -1471,17 +1474,6 @@
           <div class="notes-meta">
             <span id="notesCount">0 notes</span>
             <span id="saveState">Saved on this device</span>
-          </div>
-
-          <div class="new-note-fold">
-            <button id="newNoteToggleBtn" class="btn btn-secondary new-note-toggle" type="button" aria-expanded="false" aria-controls="newNotePanel">
-              <span aria-hidden="true">+</span>
-              <span>New note</span>
-            </button>
-            <div id="newNotePanel" class="new-note-panel hidden">
-              <p class="new-note-hint">Create a note in the current view.</p>
-              <button id="newNoteBtn" class="btn btn-primary" type="button">Create new note</button>
-            </div>
           </div>
         </div>
 
@@ -1676,8 +1668,6 @@
       var saveStateEl = document.getElementById('saveState');
       var searchInputEl = document.getElementById('searchInput');
       var newNoteBtn = document.getElementById('newNoteBtn');
-      var newNoteToggleBtn = document.getElementById('newNoteToggleBtn');
-      var newNotePanel = document.getElementById('newNotePanel');
       var emptyNewBtn = document.getElementById('emptyNewBtn');
       var addImageBtn = document.getElementById('addImageBtn');
       var imageInputEl = document.getElementById('imageInput');
@@ -2229,21 +2219,6 @@
         editorStatusEl.textContent = 'Saved ' + relativeTime(note.updatedAt);
       }
 
-      function closeNewNotePanel() {
-        newNotePanel.classList.add('hidden');
-        newNoteToggleBtn.setAttribute('aria-expanded', 'false');
-      }
-
-      function toggleNewNotePanel() {
-        var isHidden = newNotePanel.classList.contains('hidden');
-        if (isHidden) {
-          newNotePanel.classList.remove('hidden');
-          newNoteToggleBtn.setAttribute('aria-expanded', 'true');
-        } else {
-          closeNewNotePanel();
-        }
-      }
-
       function openEditorPanel() {
         editorPanel.classList.remove('hidden');
         workspaceEl.classList.remove('editor-hidden');
@@ -2300,7 +2275,6 @@
         persistData();
         setDirty(false);
         selectNote(note.id, { focusTitle: true });
-        closeNewNotePanel();
         showNotice('New note created');
       }
 
@@ -3137,7 +3111,6 @@
       // Wire up events
       themeBtn.addEventListener('click', cycleTheme);
       newNoteBtn.addEventListener('click', createNote);
-      newNoteToggleBtn.addEventListener('click', toggleNewNotePanel);
       emptyNewBtn.addEventListener('click', createNote);
       saveNoteBtn.addEventListener('click', function () { saveCurrentNote({ reason: 'manual save' }); });
       closeEditorBtn.addEventListener('click', closeEditorPanel);

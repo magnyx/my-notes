@@ -1489,6 +1489,8 @@
               <label class="field-label" for="newNotebookName">Notebook name</label>
               <input id="newNotebookName" type="text" placeholder="Notebook name" maxlength="40">
               <div id="newNotebookColors" class="notebook-color-picker" aria-label="Notebook colors"></div>
+              <input id="notebookCoverImageInput" class="image-input" type="file" accept="image/*">
+              <button id="notebookCoverImageBtn" class="btn btn-secondary btn-small" type="button">Add your own picture</button>
               <button id="createNotebookBtn" class="btn btn-primary btn-small" type="button">Create notebook</button>
             </div>
           </div>
@@ -1650,6 +1652,7 @@
         { id: 'purple', name: 'Purple', value: '#7a5fa8', text: 'light' }
       ];
       var selectedNotebookColor = 'soft-blue';
+      var selectedNotebookCoverImage = null;
       var notes = [];
       var notebooks = [];
       var activeId = null;
@@ -1707,6 +1710,8 @@
       var newNotebookForm = document.getElementById('newNotebookForm');
       var newNotebookNameEl = document.getElementById('newNotebookName');
       var newNotebookColorsEl = document.getElementById('newNotebookColors');
+      var notebookCoverImageInput = document.getElementById('notebookCoverImageInput');
+      var notebookCoverImageBtn = document.getElementById('notebookCoverImageBtn');
       var createNotebookBtn = document.getElementById('createNotebookBtn');
       var notebookActionsEl = document.getElementById('notebookActions');
       var renameNotebookBtn = document.getElementById('renameNotebookBtn');
@@ -1822,10 +1827,12 @@
         var color = typeof n.color === 'string' ? n.color : 'soft-blue';
         // ensure valid
         getNotebookColorDef(color);
+        var coverImage = (typeof n.coverImage === 'string' && n.coverImage.indexOf('data:image/') === 0) ? n.coverImage : null;
         return {
           id: typeof n.id === 'string' ? n.id : uid(),
           name: typeof n.name === 'string' && n.name.trim() ? n.name.trim() : 'Notebook',
           color: color,
+          coverImage: coverImage,
           createdAt: created
         };
       }
@@ -2041,13 +2048,30 @@
         NOTEBOOK_COLORS.forEach(function (c) {
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'color-swatch' + (selectedNotebookColor === c.id ? ' selected' : '');
+          btn.className = 'color-swatch' + ((!selectedNotebookCoverImage && selectedNotebookColor === c.id) ? ' selected' : '');
           btn.style.background = c.value;
           btn.title = c.name;
           btn.setAttribute('aria-label', c.name);
           btn.dataset.color = c.id;
           newNotebookColorsEl.appendChild(btn);
         });
+
+        var custom = document.createElement('button');
+        custom.type = 'button';
+        custom.className = 'color-swatch' + (selectedNotebookCoverImage ? ' selected' : '');
+        custom.title = 'Add your own picture';
+        custom.setAttribute('aria-label', 'Add your own picture');
+        custom.dataset.color = '__custom_image__';
+        if (selectedNotebookCoverImage) {
+          custom.style.background = "url('" + selectedNotebookCoverImage + "') center / cover no-repeat";
+        } else {
+          custom.style.background = 'linear-gradient(135deg, #f7d0e2, #dbe8ff)';
+          custom.textContent = '+';
+          custom.style.fontSize = '1rem';
+          custom.style.fontWeight = '700';
+          custom.style.color = '#6b5b6f';
+        }
+        newNotebookColorsEl.appendChild(custom);
       }
 
       function renderNotebooks() {
@@ -2076,6 +2100,14 @@
           btn.className = 'notebook-cover ' + (activeNotebookFilter === nb.id ? 'active ' : '') + (color.text === 'light' ? 'light-text' : 'dark-text');
           btn.dataset.filter = nb.id;
           btn.style.background = color.value;
+          if (nb.coverImage) {
+            btn.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.18)), url('" + nb.coverImage + "')";
+            btn.style.backgroundSize = 'cover, cover';
+            btn.style.backgroundPosition = 'center, center';
+            btn.style.backgroundRepeat = 'no-repeat, no-repeat';
+            btn.classList.remove('dark-text');
+            btn.classList.add('light-text');
+          }
           btn.title = nb.name;
 
           var countEl = document.createElement('span');
@@ -2418,6 +2450,7 @@
         newNotebookForm.classList.remove('hidden');
         newNotebookNameEl.value = nb ? nb.name : '';
         selectedNotebookColor = nb ? (nb.color || 'soft-blue') : selectedNotebookColor;
+        selectedNotebookCoverImage = nb ? (nb.coverImage || null) : null;
         createNotebookBtn.textContent = nb ? 'Save notebook' : 'Create notebook';
         document.querySelector('#newNotebookForm .new-note-hint').textContent = nb ? 'Edit notebook' : 'Create a notebook';
         renderColorPicker();
@@ -2426,6 +2459,7 @@
 
       function closeNotebookForm() {
         editingNotebookId = null;
+        selectedNotebookCoverImage = null;
         newNotebookForm.classList.add('hidden');
         newNotebookNameEl.value = '';
         createNotebookBtn.textContent = 'Create notebook';
@@ -2444,8 +2478,36 @@
       function handleNotebookColorPick(event) {
         var btn = event.target.closest('[data-color]');
         if (!btn) return;
-        selectedNotebookColor = btn.getAttribute('data-color') || selectedNotebookColor;
+        var value = btn.getAttribute('data-color');
+        if (value === '__custom_image__') {
+          notebookCoverImageInput.click();
+          return;
+        }
+        selectedNotebookColor = value || selectedNotebookColor;
+        selectedNotebookCoverImage = null;
         renderColorPicker();
+      }
+
+      function handleNotebookCoverImageChange() {
+        var file = notebookCoverImageInput.files && notebookCoverImageInput.files[0];
+        notebookCoverImageInput.value = '';
+        if (!file) return;
+        if (!file.type || file.type.indexOf('image/') !== 0) {
+          showNotice('Please choose an image file.');
+          return;
+        }
+        showNotice('Loading picture...');
+        readFileAsDataUrl(file)
+          .then(function (dataUrl) { return resizeImage(dataUrl, 900, 0.82); })
+          .then(function (finalDataUrl) {
+            selectedNotebookCoverImage = finalDataUrl;
+            renderColorPicker();
+            showNotice('Cover picture selected');
+          })
+          .catch(function (err) {
+            console.error('Could not use that picture:', err);
+            showNotice('Could not use that picture.');
+          });
       }
 
       function createNotebookFromForm() {
@@ -2460,6 +2522,7 @@
           if (!nb) return;
           nb.name = name;
           nb.color = selectedNotebookColor;
+          nb.coverImage = selectedNotebookCoverImage || null;
           notebooks.sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
           persistData();
           closeNotebookForm();
@@ -2469,7 +2532,7 @@
           return;
         }
 
-        var newNb = { id: uid(), name: name, color: selectedNotebookColor, createdAt: now() };
+        var newNb = { id: uid(), name: name, color: selectedNotebookColor, coverImage: selectedNotebookCoverImage || null, createdAt: now() };
         notebooks.push(newNb);
         notebooks.sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
         activeNotebookFilter = newNb.id;
@@ -3132,6 +3195,8 @@
       searchInputEl.addEventListener('input', handleSearch);
       newNotebookBtn.addEventListener('click', toggleNewNotebookForm);
       createNotebookBtn.addEventListener('click', createNotebookFromForm);
+      notebookCoverImageBtn.addEventListener('click', function () { notebookCoverImageInput.click(); });
+      notebookCoverImageInput.addEventListener('change', handleNotebookCoverImageChange);
       notebookFiltersEl.addEventListener('click', handleNotebookChipClick);
       notebookCoversEl.addEventListener('click', handleNotebookChipClick);
       newNotebookColorsEl.addEventListener('click', handleNotebookColorPick);

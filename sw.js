@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-notes-v4';
+const CACHE_NAME = 'my-notes-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,8 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icon-64.png',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './ref-pics/My%20Notes.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1696,6 +1696,37 @@
         return THEMES[0];
       }
 
+      function updateManifestTheme(color) {
+        try {
+          var link = document.querySelector('link[rel="manifest"]');
+          if (!link) return;
+          var manifest = {
+            name: "My Notes",
+            short_name: "My Notes",
+            description: "A simple offline note-taking app.",
+            start_url: "./",
+            scope: "./",
+            display: "standalone",
+            background_color: color,
+            theme_color: color,
+            icons: [
+              { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+              { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+            ]
+          };
+          var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          var url = URL.createObjectURL(blob);
+          // revoke old blob URL if any
+          if (link.dataset.blobUrl) {
+            try { URL.revokeObjectURL(link.dataset.blobUrl); } catch (e) {}
+          }
+          link.dataset.blobUrl = url;
+          link.setAttribute('href', url);
+        } catch (e) {
+          // ignore
+        }
+      }
+
       function applyTheme(themeId, persist) {
         var theme = getThemeById(themeId);
         currentTheme = theme.id;
@@ -1703,6 +1734,8 @@
         themeBtnLabel.textContent = 'Theme: ' + theme.name;
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', theme.color);
+        document.body.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || theme.color;
+        updateManifestTheme(theme.color);
         if (persist) {
           try { localStorage.setItem(THEME_KEY, theme.id); } catch (e) { /* ignore */ }
         }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-notes-v8';
+const CACHE_NAME = 'my-notes-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './icons/icon-64.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './ref-pics/My%20Notes.png'
+  './images/flowers-bc.jpg',
+  './images/anya.png'
 ];
 
 self.addEventListener('install', (event) => {

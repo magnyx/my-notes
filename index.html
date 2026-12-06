@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="paper">
+<html lang="en" data-theme="light-pink">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#6b7c5a">
+  <meta name="theme-color" content="#c82f63">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,29 +17,6 @@
   <title>My Notes</title>
   <style>
     :root {
-      --bg: #f6f4ef;
-      --bg-accent: #efe9df;
-      --surface: #fffdf9;
-      --surface-2: #faf7f2;
-      --ink: #2a2a24;
-      --muted: #6f6d66;
-      --line: #e4ddd1;
-      --brand: #6b7c5a;
-      --brand-dark: #556447;
-      --brand-soft: #edf1e8;
-      --danger: #b85c4f;
-      --danger-soft: #fbefed;
-      --shadow: 0 10px 30px rgba(58, 52, 40, 0.08);
-      --radius: 16px;
-      --transition: 180ms ease;
-      --page-glow: rgba(196, 171, 131, 0.18);
-      --page-top: #efe8dc;
-      --input-bg: #ffffff;
-      --soft-bg: #fbf9f5;
-      --soft-bg-2: #fcfefd;
-    }
-
-    html[data-theme="light-pink"] {
       /* Palette: #f9e0ec, #ec7ead, #c82f63, #7a1b38, #78383d */
       --bg: #f9e0ec;
       --bg-accent: #f6d2e3;
@@ -54,11 +31,34 @@
       --danger: #a12f4d;
       --danger-soft: #fdeef2;
       --shadow: 0 10px 30px rgba(122, 27, 56, 0.10);
+      --radius: 16px;
+      --transition: 180ms ease;
       --page-glow: rgba(236, 126, 173, 0.22);
       --page-top: #f9e0ec;
       --input-bg: #fffafd;
       --soft-bg: #fdeef5;
       --soft-bg-2: #fff5f9;
+    }
+
+    html[data-theme="paper"] {
+      --bg: #f6f4ef;
+      --bg-accent: #efe9df;
+      --surface: #fffdf9;
+      --surface-2: #faf7f2;
+      --ink: #2a2a24;
+      --muted: #6f6d66;
+      --line: #e4ddd1;
+      --brand: #6b7c5a;
+      --brand-dark: #556447;
+      --brand-soft: #edf1e8;
+      --danger: #b85c4f;
+      --danger-soft: #fbefed;
+      --shadow: 0 10px 30px rgba(58, 52, 40, 0.08);
+      --page-glow: rgba(196, 171, 131, 0.18);
+      --page-top: #efe8dc;
+      --input-bg: #ffffff;
+      --soft-bg: #fbf9f5;
+      --soft-bg-2: #fcfefd;
     }
 
     html[data-theme="dark-pink"] {
@@ -1591,8 +1591,8 @@
       var BACKUPS_KEY = 'simple-notes-backups-v1';
       var MAX_BACKUPS = 5;
       var THEMES = [
-        { id: 'paper', name: 'Paper', color: '#6b7c5a' },
         { id: 'light-pink', name: 'Light Pink', color: '#c82f63' },
+        { id: 'paper', name: 'Paper', color: '#6b7c5a' },
         { id: 'dark-pink', name: 'Dark Pink', color: '#f2387b' },
         { id: 'deep-navy', name: 'Deep Navy', color: '#0d00a4' },
         { id: 'lavender', name: 'Lavender', color: '#7161ef' }
@@ -1619,7 +1619,7 @@
       var saveTimer = null;
       var noticeTimer = null;
       var backupTimer = null;
-      var currentTheme = 'paper';
+      var currentTheme = 'light-pink';
       var isDirty = false;
 
       var themeBtn = document.getElementById('themeBtn');
@@ -1756,7 +1756,7 @@
           var saved = localStorage.getItem(THEME_KEY);
           if (saved) return saved;
         } catch (e) { /* ignore */ }
-        return 'paper';
+        return 'light-pink';
       }
 
       function normalizeImages(value) {

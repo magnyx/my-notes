@@ -157,6 +157,34 @@
       --soft-bg-2: #f8f3fd;
     }
 
+    html[data-theme="flowers"] {
+      /* Pink flower theme */
+      --bg: #f9e0ec;
+      --bg-accent: #f6d2e3;
+      --surface: #fff8fb;
+      --surface-2: #fff1f7;
+      --ink: #78383d;
+      --muted: #a45a74;
+      --line: #f0bfd5;
+      --brand: #c82f63;
+      --brand-dark: #7a1b38;
+      --brand-soft: #f7d0e2;
+      --danger: #a12f4d;
+      --danger-soft: #fdeef2;
+      --shadow: 0 10px 30px rgba(122, 27, 56, 0.10);
+      --page-glow: rgba(236, 126, 173, 0.18);
+      --page-top: #f9e0ec;
+      --input-bg: #fffafd;
+      --soft-bg: #fdeef5;
+      --soft-bg-2: #fff5f9;
+    }
+
+    html[data-theme="flowers"] body {
+      background:
+        linear-gradient(rgba(249, 224, 236, 0.62), rgba(249, 224, 236, 0.62)),
+        url('images/flowers-bc.jpg') center / cover fixed no-repeat;
+    }
+
     * { box-sizing: border-box; }
 
     html, body {
@@ -200,9 +228,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background:
-        linear-gradient(rgba(20, 18, 16, 0.28), rgba(20, 18, 16, 0.28)),
-        url('images/flowers-bc.jpg') center / cover no-repeat;
+      background: url('images/flowers-bc.jpg') center / cover no-repeat;
       transition: opacity 420ms ease, visibility 420ms ease;
     }
 
@@ -604,7 +630,7 @@
     }
 
     html[data-theme="dark-pink"], html[data-theme="deep-navy"] { color-scheme: dark; }
-    html[data-theme="light-pink"], html[data-theme="paper"], html[data-theme="lavender"] { color-scheme: light; }
+    html[data-theme="light-pink"], html[data-theme="paper"], html[data-theme="lavender"], html[data-theme="flowers"] { color-scheme: light; }
 
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
       .app { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
@@ -1612,6 +1638,7 @@
       var MAX_BACKUPS = 5;
       var THEMES = [
         { id: 'light-pink', name: 'Light Pink', color: '#c82f63' },
+        { id: 'flowers', name: 'Flowers', color: '#e8a9c4' },
         { id: 'paper', name: 'Paper', color: '#6b7c5a' },
         { id: 'dark-pink', name: 'Dark Pink', color: '#f2387b' },
         { id: 'deep-navy', name: 'Deep Navy', color: '#0d00a4' },
@@ -1754,7 +1781,8 @@
         themeBtnLabel.textContent = 'Theme: ' + theme.name;
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', theme.color);
-        document.body.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || theme.color;
+        var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || theme.color;
+        document.body.style.backgroundColor = (theme.id === 'flowers') ? 'transparent' : bg;
         updateManifestTheme(theme.color);
         if (persist) {
           try { localStorage.setItem(THEME_KEY, theme.id); } catch (e) { /* ignore */ }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-notes-v10';
+const CACHE_NAME = 'my-notes-v11';
 const ASSETS = [
   './',
   './index.html',
